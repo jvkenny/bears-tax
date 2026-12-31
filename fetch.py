@@ -4,6 +4,7 @@ Source: nflverse-data GitHub release "pbp" (nflfastR-parsed NFL GSIS play-by-pla
 Re-runnable; skips files already snapshotted in data/.
 """
 import pathlib
+import tempfile
 import urllib.request
 
 BASE = "https://github.com/nflverse/nflverse-data/releases/download/pbp/play_by_play_{yr}.parquet"
@@ -16,5 +17,9 @@ for yr in (2022, 2023, 2024, 2025):
         print(f"have  {dest.name} ({dest.stat().st_size/1e6:.1f} MB)")
         continue
     print(f"fetch {dest.name} ...", flush=True)
-    urllib.request.urlretrieve(BASE.format(yr=yr), dest)
+    # Only a completed download is a snapshot that the next run can skip.
+    with tempfile.TemporaryDirectory(dir=OUT) as work:
+        pending = pathlib.Path(work) / dest.name
+        urllib.request.urlretrieve(BASE.format(yr=yr), pending)
+        pending.replace(dest)
     print(f"  -> {dest.stat().st_size/1e6:.1f} MB")
